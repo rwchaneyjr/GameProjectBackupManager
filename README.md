@@ -16,7 +16,7 @@ Optional: skip regenerable engine folders (`Library`, `Temp`, `.godot`, `Interme
 
 ## Run from source
 
-Requires Python 3.10+ with `tkinter` (included with python.org Windows installs).
+Requires Python 3.10+ with `tkinter` (included with python.org Windows installs; on Debian/Ubuntu install `python3-tk`).
 
 ```bash
 # optional: create a venv
