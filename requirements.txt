@@ -1,0 +1,4 @@
+# Runtime uses the Python standard library only (tkinter + zipfile).
+# Dev / packaging extras:
+pytest>=8.0
+pyinstaller>=6.0
