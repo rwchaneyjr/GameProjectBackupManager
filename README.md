@@ -40,9 +40,15 @@ pip install -r requirements.txt
 pytest -q
 ```
 
-## Build a Windows .exe
+## Windows .exe
 
-On a Windows machine:
+GitHub Actions builds a one-file Windows exe on every push:
+
+1. Open the [Actions](https://github.com/rwchaneyjr/GameProjectBackupManager/actions) tab
+2. Open the latest **Build Windows exe** run
+3. Download the **GameProjectBackupManager-windows** artifact → `GameProjectBackupManager.exe`
+
+Or build locally on a Windows machine:
 
 ```bat
 scripts\build_windows.bat
