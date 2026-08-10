@@ -83,10 +83,11 @@ Example: `SpaceShooter_2026-08-09_03.zip`
 ## Typical workflow
 
 1. Browse to your Unity / Unreal / Godot (or other) project root
-2. The **Backup folder** defaults to `Documents\GameProjectBackups` — click **Create folder** if you want it made now, or just click **Create Backup** (it will create the folder automatically)
-3. Set **Keep last** (default `10`)
-4. Click **Create Backup**
-5. Later: select a row → **Restore Selected** or **Delete Selected**
+2. Type a **Backup name** (folder name), e.g. `CannonBackups`
+3. Click **Browse…** next to **Save on drive** and pick Documents, `D:\`, USB, etc.
+4. The **Full path** line shows where it will go
+5. Click **Create Backup** — the app creates that folder automatically
+6. Later: select a row → **Restore Selected** or **Delete Selected**
 
 ## Project layout
 

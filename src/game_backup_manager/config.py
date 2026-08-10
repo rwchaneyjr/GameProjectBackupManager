@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -18,12 +19,30 @@ def default_config_path() -> Path:
     return base / CONFIG_FILENAME
 
 
-def default_backup_folder() -> Path:
-    """Suggested backup location: Documents/GameProjectBackups (or home fallback)."""
+def default_backup_location() -> Path:
+    """Parent place on disk where the named backup folder is created."""
     documents = Path.home() / "Documents"
     if documents.is_dir():
-        return documents / DEFAULT_BACKUP_DIRNAME
-    return Path.home() / DEFAULT_BACKUP_DIRNAME
+        return documents
+    return Path.home()
+
+
+def default_backup_folder() -> Path:
+    """Suggested backup location: Documents/GameProjectBackups (or home fallback)."""
+    return default_backup_location() / DEFAULT_BACKUP_DIRNAME
+
+
+def sanitize_folder_name(name: str) -> str:
+    """Make a short folder name safe for Windows/macOS/Linux paths."""
+    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", (name or "").strip())
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" .")
+    return cleaned or DEFAULT_BACKUP_DIRNAME
+
+
+def compose_backup_folder(location: Path | str, name: str) -> Path:
+    """Join drive/location + folder name into the final backup directory."""
+    parent = Path(location) if str(location).strip() else default_backup_location()
+    return parent / sanitize_folder_name(name)
 
 
 def ensure_backup_folder(path: Path | str | None = None) -> Path:
@@ -37,10 +56,22 @@ def ensure_backup_folder(path: Path | str | None = None) -> Path:
     return target.resolve()
 
 
+def _split_legacy_backup_folder(backup_folder: str) -> tuple[str, str]:
+    """Derive location + name from an older full backup_folder path."""
+    if not backup_folder.strip():
+        return str(default_backup_location()), DEFAULT_BACKUP_DIRNAME
+    path = Path(backup_folder)
+    if path.name:
+        return str(path.parent), path.name
+    return str(default_backup_location()), DEFAULT_BACKUP_DIRNAME
+
+
 @dataclass
 class AppSettings:
     project_folder: str = ""
     backup_folder: str = ""
+    backup_location: str = ""
+    backup_name: str = ""
     keep_last: int = DEFAULT_KEEP_LAST
 
     def validate(self) -> "AppSettings":
@@ -54,7 +85,19 @@ class AppSettings:
             keep = 999
         self.keep_last = keep
         self.project_folder = str(self.project_folder or "")
-        self.backup_folder = str(self.backup_folder or "")
+
+        # Migrate older settings that only stored a full backup_folder path.
+        if not self.backup_location or not self.backup_name:
+            loc, name = _split_legacy_backup_folder(str(self.backup_folder or ""))
+            if not self.backup_location:
+                self.backup_location = loc
+            if not self.backup_name:
+                self.backup_name = name
+
+        self.backup_location = str(self.backup_location or default_backup_location())
+        self.backup_name = sanitize_folder_name(self.backup_name or DEFAULT_BACKUP_DIRNAME)
+        composed = compose_backup_folder(self.backup_location, self.backup_name)
+        self.backup_folder = str(composed)
         return self
 
 
@@ -71,6 +114,8 @@ def load_settings(path: Path | None = None) -> AppSettings:
     return AppSettings(
         project_folder=str(data.get("project_folder", "")),
         backup_folder=str(data.get("backup_folder", "")),
+        backup_location=str(data.get("backup_location", "")),
+        backup_name=str(data.get("backup_name", "")),
         keep_last=data.get("keep_last", DEFAULT_KEEP_LAST),
     ).validate()
 
