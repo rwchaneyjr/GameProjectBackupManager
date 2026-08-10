@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "game-project-backup-manager"
-version = "1.0.0"
+version = "1.1.0"
 description = "Windows-friendly Tk app to ZIP, list, restore, and prune game project backups."
 readme = "README.md"
 requires-python = ">=3.10"

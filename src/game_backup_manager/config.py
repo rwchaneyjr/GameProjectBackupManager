@@ -8,6 +8,7 @@ from pathlib import Path
 
 DEFAULT_KEEP_LAST = 10
 CONFIG_FILENAME = "settings.json"
+DEFAULT_BACKUP_DIRNAME = "GameProjectBackups"
 
 
 def default_config_path() -> Path:
@@ -15,6 +16,25 @@ def default_config_path() -> Path:
     base = Path.home() / ".game_project_backup_manager"
     base.mkdir(parents=True, exist_ok=True)
     return base / CONFIG_FILENAME
+
+
+def default_backup_folder() -> Path:
+    """Suggested backup location: Documents/GameProjectBackups (or home fallback)."""
+    documents = Path.home() / "Documents"
+    if documents.is_dir():
+        return documents / DEFAULT_BACKUP_DIRNAME
+    return Path.home() / DEFAULT_BACKUP_DIRNAME
+
+
+def ensure_backup_folder(path: Path | str | None = None) -> Path:
+    """
+    Create *path* (or the default backup folder) and return the resolved Path.
+
+    Parents are created as needed.
+    """
+    target = Path(path) if path and str(path).strip() else default_backup_folder()
+    target.mkdir(parents=True, exist_ok=True)
+    return target.resolve()
 
 
 @dataclass

@@ -83,7 +83,7 @@ Example: `SpaceShooter_2026-08-09_03.zip`
 ## Typical workflow
 
 1. Browse to your Unity / Unreal / Godot (or other) project root
-2. Browse to a backup drive or folder
+2. The **Backup folder** defaults to `Documents\GameProjectBackups` — click **Create folder** if you want it made now, or just click **Create Backup** (it will create the folder automatically)
 3. Set **Keep last** (default `10`)
 4. Click **Create Backup**
 5. Later: select a row → **Restore Selected** or **Delete Selected**

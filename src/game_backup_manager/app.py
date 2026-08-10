@@ -17,7 +17,13 @@ from game_backup_manager.backup import (
     prune_backups,
     restore_backup,
 )
-from game_backup_manager.config import AppSettings, load_settings, save_settings
+from game_backup_manager.config import (
+    AppSettings,
+    default_backup_folder,
+    ensure_backup_folder,
+    load_settings,
+    save_settings,
+)
 
 
 class BackupManagerApp(ttk.Frame):
@@ -64,12 +70,18 @@ class BackupManagerApp(ttk.Frame):
         ttk.Label(frame, text="Backup folder:").grid(
             row=1, column=0, sticky="w", padx=(0, 8), pady=(6, 0)
         )
-        self.backup_var = tk.StringVar(value=self.settings.backup_folder)
+        initial_backup = self.settings.backup_folder or str(default_backup_folder())
+        self.backup_var = tk.StringVar(value=initial_backup)
         ttk.Entry(frame, textvariable=self.backup_var).grid(
             row=1, column=1, sticky="ew", pady=(6, 0)
         )
-        ttk.Button(frame, text="Browse…", command=self._browse_backup).grid(
-            row=1, column=2, padx=(8, 0), pady=(6, 0)
+        backup_btns = ttk.Frame(frame)
+        backup_btns.grid(row=1, column=2, padx=(8, 0), pady=(6, 0))
+        ttk.Button(backup_btns, text="Browse…", command=self._browse_backup).pack(
+            side="left"
+        )
+        ttk.Button(backup_btns, text="Create folder", command=self._create_backup_folder).pack(
+            side="left", padx=(6, 0)
         )
 
     def _build_options_section(self) -> None:
@@ -184,11 +196,44 @@ class BackupManagerApp(ttk.Frame):
             self.refresh_backup_list()
 
     def _browse_backup(self) -> None:
-        path = filedialog.askdirectory(title="Select backup destination folder")
+        initial = self.backup_var.get().strip() or str(default_backup_folder().parent)
+        path = filedialog.askdirectory(
+            title="Select backup destination folder",
+            initialdir=initial if Path(initial).exists() else str(Path.home()),
+        )
         if path:
             self.backup_var.set(path)
             self._persist_settings()
             self.refresh_backup_list()
+
+    def _create_backup_folder(self) -> None:
+        """Create the backup folder path (default Documents/GameProjectBackups if empty)."""
+        typed = self.backup_var.get().strip()
+        try:
+            created = ensure_backup_folder(typed or None)
+        except OSError as exc:
+            messagebox.showerror("Could not create folder", str(exc), parent=self.master)
+            return
+        self.backup_var.set(str(created))
+        self._persist_settings()
+        self.refresh_backup_list()
+        messagebox.showinfo(
+            "Backup folder ready",
+            f"Using backup folder:\n{created}",
+            parent=self.master,
+        )
+
+    def _resolve_backup_folder(self) -> Path | None:
+        """Return an existing backup folder, creating it (or the default) if needed."""
+        typed = self.backup_var.get().strip()
+        if not typed:
+            typed = str(default_backup_folder())
+            self.backup_var.set(typed)
+        try:
+            return ensure_backup_folder(typed)
+        except OSError as exc:
+            messagebox.showerror("Could not create backup folder", str(exc), parent=self.master)
+            return None
 
     def _selected_backup(self) -> BackupInfo | None:
         selection = self.tree.selection()
@@ -272,13 +317,15 @@ class BackupManagerApp(ttk.Frame):
     def _on_create(self) -> None:
         self._persist_settings()
         project = Path(self.project_var.get().strip())
-        backup_dir = Path(self.backup_var.get().strip())
         if not project.is_dir():
             messagebox.showwarning("Missing project", "Select a valid project folder.", parent=self.master)
             return
-        if not self.backup_var.get().strip():
-            messagebox.showwarning("Missing backup folder", "Select a backup folder.", parent=self.master)
+
+        backup_dir = self._resolve_backup_folder()
+        if backup_dir is None:
             return
+        self.backup_var.set(str(backup_dir))
+        self._persist_settings()
 
         keep = self.settings.keep_last
 
@@ -364,10 +411,11 @@ class BackupManagerApp(ttk.Frame):
 
     def _on_prune(self) -> None:
         self._persist_settings()
-        backup_dir = Path(self.backup_var.get().strip())
-        if not backup_dir.is_dir():
-            messagebox.showwarning("Prune", "Select a valid backup folder.", parent=self.master)
+        backup_dir = self._resolve_backup_folder()
+        if backup_dir is None:
             return
+        self.backup_var.set(str(backup_dir))
+        self._persist_settings()
         project_filter = None
         if self.filter_project_var.get() and self.project_var.get().strip():
             project_filter = project_name_from_path(Path(self.project_var.get().strip()))

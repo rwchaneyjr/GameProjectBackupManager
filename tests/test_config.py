@@ -2,7 +2,13 @@
 
 from pathlib import Path
 
-from game_backup_manager.config import AppSettings, load_settings, save_settings
+from game_backup_manager.config import (
+    AppSettings,
+    default_backup_folder,
+    ensure_backup_folder,
+    load_settings,
+    save_settings,
+)
 
 
 def test_save_and_load_roundtrip(tmp_path: Path):
@@ -35,3 +41,26 @@ def test_missing_file_returns_defaults(tmp_path: Path):
     assert loaded.project_folder == ""
     assert loaded.backup_folder == ""
     assert loaded.keep_last == 10
+
+
+def test_default_backup_folder_uses_documents_or_home():
+    path = default_backup_folder()
+    assert path.name == "GameProjectBackups"
+    assert path.parent in (Path.home() / "Documents", Path.home())
+
+
+def test_ensure_backup_folder_creates_nested(tmp_path: Path):
+    target = tmp_path / "nested" / "Backups"
+    created = ensure_backup_folder(target)
+    assert created.is_dir()
+    assert created == target.resolve()
+
+
+def test_ensure_backup_folder_uses_default_when_empty(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(
+        "game_backup_manager.config.default_backup_folder",
+        lambda: tmp_path / "GameProjectBackups",
+    )
+    created = ensure_backup_folder("")
+    assert created.is_dir()
+    assert created.name == "GameProjectBackups"
